@@ -1,97 +1,97 @@
-# El agente que te llama
+# El agente que te llama (the agent that calls you)
 
-Un agente de voz que te marca en la mañana con el resumen de tu día y al que le puedes marcar para pedirle cosas hablando. El experimento pone a prueba si la voz es mejor interfaz que el chat para ciertas tareas.
+A voice agent that calls you in the morning with a summary of your day, and that you can call to ask for things by speaking. The experiment tests whether voice is a better interface than chat for certain tasks. The agent speaks Spanish.
 
 **Demo:** https://agente-que-te-llama.vercel.app
 
-![Una llamada de ejemplo](docs/demo.gif)
+![A sample call](docs/demo.gif)
 
-## Qué funciona hoy
+## What works today
 
-| Parte | Estado |
+| Part | Status |
 | --- | --- |
-| Llamada por voz en el navegador | Funciona sin configurar nada |
-| Leer el día, avisar de compromisos encimados, anotar, tachar, agendar, mover y cancelar | Funciona |
-| Medir cuánto tardas hablando y cuánto escribiendo | Funciona, con los datos en tu navegador |
-| Conversación con Claude | Escrita y probada con respuestas simuladas; necesita `ANTHROPIC_API_KEY` |
-| Llamadas por teléfono | Escritas y probadas contra un WebSocket local; **nunca se han probado con una llamada real** porque necesitan una cuenta de Twilio |
+| Voice call in the browser | Works with no setup |
+| Reading the day, warning about overlapping appointments, adding and checking off to-dos, scheduling, moving and canceling | Works |
+| Measuring how long you take speaking and typing | Works, with the data in your browser |
+| Conversation with Claude | Written and tested with simulated responses; needs `ANTHROPIC_API_KEY` |
+| Phone calls | Written and tested against a local WebSocket; **never tested with a real call**, because they need a Twilio account |
 
-La demo pública contesta con reglas escritas a mano, no con un modelo de lenguaje. Entiende los encargos que sugiere la página y avisa cuando no entendió.
+The public demo replies with hand-written rules, not with a language model. It understands the requests the page suggests and says so when it didn't understand.
 
-## Probarlo en tu computadora
+## Try it on your computer
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre `http://localhost:3000` en Chrome o Edge y presiona **Que me llame**. En navegadores sin reconocimiento de voz, el agente habla y tú escribes.
+Open `http://localhost:3000` in Chrome or Edge and press **Que me llame** (call me). In browsers without speech recognition, the agent speaks and you type.
 
-## Pruebas
+## Tests
 
 ```bash
-npm test                          # reglas, agente, calendario, teléfono y seguridad
-npx playwright install chromium   # solo la primera vez
-npm run test:e2e                  # una llamada completa en escritorio y celular
+npm test                          # rules, agent, calendar, phone and security
+npx playwright install chromium   # first time only
+npm run test:e2e                  # a full call on desktop and mobile
 ```
 
-Las pruebas de navegador usan un micrófono y una voz simulados.
+The browser tests use a simulated microphone and voice.
 
-## Cómo está hecho
+## How it is built
 
 ```
-navegador ── voz a texto ──▶ /api/agente ─────────┐
-                                                  ├─▶ motor (Claude o reglas) ─▶ lib/acciones.ts
-teléfono ─▶ Twilio ─ WebSocket ─▶ /api/telefono/ws ┘
+browser ── speech to text ──▶ /api/agente ────────┐
+                                                  ├─▶ engine (Claude or rules) ─▶ lib/acciones.ts
+phone ─▶ Twilio ─ WebSocket ─▶ /api/telefono/ws ──┘
                          ▲
-cron diario ─▶ /api/cron/llamada
+daily cron ─▶ /api/cron/llamada
 ```
 
-- `lib/acciones.ts` tiene todo lo que el agente puede hacer. Los dos motores pasan por ahí y cada dato se valida antes de tocar la agenda.
-- `lib/agente/claude.ts` conversa con Claude; `lib/agente/demo.ts` son las reglas de la demo.
-- `lib/relay.ts` lleva una llamada telefónica: interrupciones, PIN y despedida.
-- `lib/voz.ts` escucha y habla en el navegador.
+- `lib/acciones.ts` holds everything the agent can do. Both engines go through it, and every value is validated before touching the schedule.
+- `lib/agente/claude.ts` talks to Claude; `lib/agente/demo.ts` is the demo's rules.
+- `lib/relay.ts` runs a phone call: interruptions, PIN and goodbye.
+- `lib/voz.ts` listens and speaks in the browser.
 
-Usa la API de mensajes de Claude con esfuerzo bajo, porque en una llamada pesa más contestar pronto. El modelo es `claude-opus-5-6`, que requiere retención de datos de 30 días; se cambia con `MODELO`. Si el modelo rechaza una petición por seguridad, la API la reintenta con otro modelo.
+It uses Claude's Messages API with low effort, because answering quickly matters more in a call. The model is `claude-opus-5-6`, which requires 30-day data retention; change it with `MODELO`. If the model refuses a request for safety reasons, the API retries it with another model.
 
-## Encender Claude
+## Turn on Claude
 
-1. Agrega `ANTHROPIC_API_KEY` y un `CODIGO_ACCESO` largo en Vercel, y vuelve a desplegar.
-2. Abre `https://tu-app.vercel.app/#codigo=TU_CODIGO`.
+1. Add `ANTHROPIC_API_KEY` and a long `CODIGO_ACCESO` (access code) in Vercel, and redeploy.
+2. Open `https://your-app.vercel.app/#codigo=YOUR_CODE`.
 
-Sin el código, la web sigue usando las reglas. Así nadie gasta tu saldo.
+Without the code, the page keeps using the rules. That way nobody spends your credit.
 
-## Encender el teléfono
+## Turn on the phone
 
-Todo esto cuesta dinero, así que viene apagado.
+All of this costs money, so it is off by default.
 
-1. Abre una cuenta de [Twilio](https://www.twilio.com), compra un número con voz y acepta los términos de IA en *Voice > Privacy & Security* (ConversationRelay los exige).
-2. Crea una base de Upstash Redis desde el Marketplace de Vercel.
-3. Llena las variables de [`.env.example`](.env.example) en Vercel y vuelve a desplegar.
-4. En Twilio, apunta el número a `https://tu-app.vercel.app/api/telefono/voz?tipo=entrante` con método POST.
-5. Márcale. Cuando te convenza, pon `LLAMADAS_ACTIVAS=si` para que te llame en la mañana.
+1. Open a [Twilio](https://www.twilio.com) account, buy a voice-enabled number and accept the AI terms in *Voice > Privacy & Security* (ConversationRelay requires them).
+2. Create an Upstash Redis database from the Vercel Marketplace.
+3. Fill in the variables from [`.env.example`](.env.example) in Vercel and redeploy.
+4. In Twilio, point the number to `https://your-app.vercel.app/api/telefono/voz?tipo=entrante` with the POST method.
+5. Call it. When you are happy with it, set `LLAMADAS_ACTIVAS=si` so that it calls you in the morning.
 
-**Costo.** Según las [tarifas de Twilio para México](https://www.twilio.com/en-us/voice/pricing/mx) consultadas en diciembre de 2026: número local, 6.25 USD al mes; llamada a celular, 0.0473 USD por minuto; ConversationRelay, 0.07 USD por minuto. Una llamada diaria de tres minutos sale en unos 17 USD al mes, más lo que cobre Claude.
+**Cost.** According to [Twilio's rates for Mexico](https://www.twilio.com/en-us/voice/pricing/mx) checked in December 2026: local number, 6.25 USD a month; call to a mobile phone, 0.0473 USD per minute; ConversationRelay, 0.07 USD per minute. One three-minute call a day comes to about 17 USD a month, plus whatever Claude charges.
 
-**Horario.** `vercel.json` programa la llamada a las 13:00 UTC, las 7:00 en el centro de México. En el plan Hobby, Vercel la dispara en cualquier momento de esa hora, entre 7:00 y 7:59.
+**Schedule.** `vercel.json` schedules the call at 13:00 UTC, 7:00 in central Mexico. On the Hobby plan, Vercel triggers it at any point within that hour, between 7:00 and 7:59.
 
-## Seguridad
+## Security
 
-- Las rutas del teléfono rechazan todo lo que no venga firmado por Twilio.
-- Solo contesta a `MI_TELEFONO`. Como el identificador de llamadas se puede falsificar, usa también `PIN_TELEFONO`.
-- Si contesta el buzón de voz, cuelga sin leer la agenda.
-- El cron exige `CRON_SECRET` y llama como máximo una vez al día.
-- Cancelar un compromiso requiere que lo confirmes.
+- The phone routes reject anything not signed by Twilio.
+- It only answers `MI_TELEFONO` (my phone). Since caller ID can be spoofed, use `PIN_TELEFONO` as well.
+- If voicemail picks up, it hangs up without reading the schedule.
+- The cron job requires `CRON_SECRET` and calls at most once a day.
+- Canceling an appointment requires your confirmation.
 
-## Límites conocidos
+## Known limits
 
-- El calendario de Google se lee por iCal y es de solo lectura. Lo que agendas hablando se guarda aparte. Los eventos de todo el día se omiten.
-- Una hora en un pendiente es solo una nota: el agente no te vuelve a llamar a esa hora.
-- En el navegador hay que presionar **Interrumpir** para cortarlo. Por teléfono basta con hablar.
-- Chrome manda el audio a Google para transcribirlo.
-- Una llamada dura cinco minutos como máximo.
-- La comparación entre voz y texto mide solo el tiempo. Las dos opciones tardan distinto según la persona, así que hacen falta varios encargos iguales en cada una.
+- Google Calendar is read through iCal and is read-only. What you schedule by voice is stored separately. All-day events are skipped.
+- A time on a to-do is just a note: the agent does not call you back at that time.
+- In the browser you have to press **Interrumpir** (interrupt) to cut it off. On the phone, speaking is enough.
+- Chrome sends the audio to Google for transcription.
+- A call lasts five minutes at most.
+- The comparison between voice and text only measures time. Both options vary by person, so you need several identical requests in each.
 
-## Despliegue
+## Deployment
 
-La app corre en [Vercel](https://vercel.com). Cada cambio en `main` se despliega solo. Los WebSockets requieren Fluid compute, que viene activo en proyectos nuevos.
+The app runs on [Vercel](https://vercel.com). Every change to `main` deploys automatically. WebSockets require Fluid compute, which is on by default in new projects.

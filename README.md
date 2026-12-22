@@ -2,6 +2,8 @@
 
 Un agente de voz que te marca en la mañana con el resumen de tu día y al que le puedes marcar para pedirle cosas hablando. El experimento pone a prueba si la voz es mejor interfaz que el chat para ciertas tareas.
 
+**Demo:** https://agente-que-te-llama.vercel.app
+
 ![Una llamada de ejemplo](docs/demo.gif)
 
 ## Qué funciona hoy
@@ -92,4 +94,4 @@ Todo esto cuesta dinero, así que viene apagado.
 
 ## Despliegue
 
-La app corre en [Vercel](https://vercel.com) sin configuración adicional. Los WebSockets requieren Fluid compute, que viene activo en proyectos nuevos.
+La app corre en [Vercel](https://vercel.com). Cada cambio en `main` se despliega solo. Los WebSockets requieren Fluid compute, que viene activo en proyectos nuevos.
